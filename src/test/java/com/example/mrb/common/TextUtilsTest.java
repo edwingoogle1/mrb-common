@@ -12,6 +12,13 @@ class TextUtilsTest {
     }
 
     @Test
+    void capitalizesEveryPartOfAName() {
+        assertEquals("Mary-Jane", TextUtils.capitalize("mary-jane"));
+        assertEquals("Anne Marie", TextUtils.capitalize("ANNE MARIE"));
+        assertEquals("O'Brien", TextUtils.capitalize("o'brien"));
+    }
+
+    @Test
     void shouts() {
         assertEquals("HELLO!", TextUtils.shout(" hello "));
         assertEquals("", TextUtils.shout(null));
