@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/edwingoogle1/mrb-common/compare/v1.1.0...v1.1.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* capitalize every part of multi-part names ([6d810c1](https://github.com/edwingoogle1/mrb-common/commit/6d810c1877e3ba9b016d4ad25cfe686aa3c478c5))
+
 ## [1.1.0](https://github.com/edwingoogle1/mrb-common/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 
