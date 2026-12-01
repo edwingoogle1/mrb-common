@@ -23,7 +23,7 @@
   <repositories>
     <repository>
       <id>github</id>
-      <url>https://maven.pkg.github.com/__GITHUB_OWNER__/*</url>
+      <url>https://maven.pkg.github.com/edwingoogle1/*</url>
       <snapshots><enabled>false</enabled></snapshots>
     </repository>
   </repositories>
