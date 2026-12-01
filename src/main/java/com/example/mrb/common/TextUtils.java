@@ -11,6 +11,12 @@ public final class TextUtils {
         return Character.toUpperCase(t.charAt(0)) + t.substring(1).toLowerCase();
     }
 
+    /** "hello" -> "HELLO!". Null/blank returns "". */
+    public static String shout(String s) {
+        if (s == null || s.isBlank()) return "";
+        return s.strip().toUpperCase() + "!";
+    }
+
     /** Wraps text in a simple ASCII box. */
     public static String banner(String text) {
         String line = "+" + "-".repeat(text.length() + 2) + "+";

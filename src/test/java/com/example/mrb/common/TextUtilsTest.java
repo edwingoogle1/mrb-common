@@ -12,6 +12,13 @@ class TextUtilsTest {
     }
 
     @Test
+    void shouts() {
+        assertEquals("HELLO!", TextUtils.shout(" hello "));
+        assertEquals("", TextUtils.shout(null));
+        assertEquals("", TextUtils.shout("   "));
+    }
+
+    @Test
     void banner() {
         assertEquals("+----+\n| hi |\n+----+".replace("\n", System.lineSeparator()), TextUtils.banner("hi"));
     }
