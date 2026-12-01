@@ -11,6 +11,9 @@ jobs:
     permissions:
       contents: read
       packages: read        # download mrb-* releases from GitHub Packages
+    env:
+      # Every mvn step needs this: settings.xml (written by setup-java) reads it for server 'github'
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,5 +25,3 @@ jobs:
           server-username: GITHUB_ACTOR
           server-password: GITHUB_TOKEN
       - run: mvn -B verify
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
