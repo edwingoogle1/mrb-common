@@ -1,35 +1,62 @@
-# Pushing a tag like v1.2.3 RELEASES version 1.2.3:
-#   1. set the POM version to 1.2.3 (only inside this CI run, not committed)
-#   2. build + test
-#   3. mvn deploy -> GitHub Packages (immutable: 1.2.3 can never be overwritten)
-#   4. create a GitHub Release with the jars attached
+# Automated releases with release-please (https://github.com/googleapis/release-please).
+#
+# Every push to main:
+#   1. release-please reads the Conventional Commit messages since the last release
+#        fix: ...            -> patch  (1.2.3 -> 1.2.4)
+#        feat: ...           -> minor  (1.2.3 -> 1.3.0)
+#        feat!: / BREAKING CHANGE: -> major (1.2.3 -> 2.0.0)
+#        chore:/docs:/ci:/test: ... -> no release
+#      and opens (or updates) a "chore(main): release X.Y.Z" pull request with the
+#      next version and CHANGELOG.
+#   2. When YOU merge that pull request, release-please tags vX.Y.Z and creates the
+#      GitHub Release, and the "publish" job below builds X.Y.Z, deploys it to
+#      GitHub Packages (immutable) and attaches the jars to the release.
+#
+# Do not push v* tags by hand any more: release-please owns versions and tags.
 name: Release
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
 
 jobs:
-  release:
+  release-please:
     runs-on: ubuntu-latest
     permissions:
-      contents: write       # create the GitHub Release
+      contents: write        # create tags and GitHub Releases
+      pull-requests: write   # open/update the release PR
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+      version: ${{ steps.rp.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: rp
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # upload jars to the GitHub Release
       packages: write       # publish to GitHub Packages
     env:
       # Every mvn step needs this, even versions:set (it must download the parent POM)
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      VERSION: ${{ needs.release-please.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
-          server-id: github
-          server-username: GITHUB_ACTOR
-          server-password: GITHUB_TOKEN
-
-      - name: Derive version from tag
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          # server-id 'github' with $GITHUB_ACTOR / $GITHUB_TOKEN are the defaults
 
       - name: Set project version
         run: mvn -B versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
@@ -37,9 +64,10 @@ jobs:
       - name: Build, test and publish to GitHub Packages
         run: mvn -B deploy
 
-      - name: Create GitHub Release
+      - name: Attach jars to the GitHub Release
         run: |
           shopt -s nullglob
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes target/*.jar
+          jars=(target/*.jar)
+          if [ ${#jars[@]} -gt 0 ]; then gh release upload "$TAG" "${jars[@]}" --clobber; fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
